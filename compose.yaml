@@ -49,6 +49,8 @@ services:
     build:
       context: .
       dockerfile: containers/backend.containerfile
+      args:
+        FEDORA_VERSION: ${FEDORA_VERSION:-latest}
     image: keylime-webtool-backend:${BACKEND_IMAGE_TAG:-latest}
     container_name: keylime-backend
     environment:

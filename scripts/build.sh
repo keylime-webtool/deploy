@@ -24,9 +24,14 @@ podman build \
     .
 
 printf "[INFO]  Building backend image...\n"
+# --pull refreshes the Fedora base image from the registry so that
+# FEDORA_VERSION=latest tracks the newest stable release instead of sticking
+# to whatever copy was pulled first.
 podman build \
+    --pull \
     -f containers/backend.containerfile \
     -t "keylime-webtool-backend:${BACKEND_IMAGE_TAG:-latest}" \
+    --build-arg "FEDORA_VERSION=${FEDORA_VERSION:-latest}" \
     .
 
 printf "[INFO]  Build complete.\n"

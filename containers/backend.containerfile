@@ -1,10 +1,16 @@
 # Multi-stage build: Rust toolchain for compilation, minimal Fedora runtime image.
 # The final image contains only the compiled binary — no compiler.
+#
+# FEDORA_VERSION selects the Fedora release of both base images. It defaults
+# to "latest" (the newest stable Fedora release); pin it to a number (e.g. 45)
+# for reproducible builds:
+#   podman build --build-arg FEDORA_VERSION=45 -f containers/backend.containerfile
 
 # ---------------------------------------------------------------------------
 # Stage 1: Build the Rust backend
 # ---------------------------------------------------------------------------
-FROM registry.fedoraproject.org/fedora:43 AS builder
+ARG FEDORA_VERSION=latest
+FROM registry.fedoraproject.org/fedora:${FEDORA_VERSION} AS builder
 
 RUN dnf install -y --setopt=install_weak_deps=False \
         rust cargo pkg-config openssl-devel git ca-certificates \
@@ -28,7 +34,7 @@ RUN cargo build --release && \
 # ---------------------------------------------------------------------------
 # Stage 2: Minimal runtime
 # ---------------------------------------------------------------------------
-FROM registry.fedoraproject.org/fedora-minimal:43
+FROM registry.fedoraproject.org/fedora-minimal:${FEDORA_VERSION}
 
 RUN microdnf install -y --setopt=install_weak_deps=0 \
         ca-certificates openssl-libs curl shadow-utils \
