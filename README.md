@@ -56,17 +56,18 @@ All configuration is managed through environment variables in `.env`. See [`.env
 | `HOST_HTTPS_PORT`       | `8443`                          | Host port for the HTTPS frontend         |
 | `KEYLIME_VERIFIER_URL`  | `https://localhost:8881`        | Keylime Verifier API endpoint            |
 | `KEYLIME_REGISTRAR_URL` | `https://localhost:8891`        | Keylime Registrar API endpoint           |
-| `TLS_CERT_PATH`         | `./certs/tls.crt`              | Path to TLS certificate                  |
-| `TLS_KEY_PATH`          | `./certs/tls.key`              | Path to TLS private key                  |
-| `KEYLIME_CA_CERT`       | `./certs/keylime-ca.crt`       | Keylime CA certificate                   |
-| `KEYLIME_CLIENT_CERT`   | `./certs/keylime-client.crt`   | Keylime client certificate               |
-| `KEYLIME_CLIENT_KEY`    | `./certs/keylime-client.key`   | Keylime client key                       |
-| `POSTGRES_DB`           | `keylime_dashboard`            | TimescaleDB database name                |
-| `POSTGRES_USER`         | `keylime`                      | TimescaleDB user                         |
-| `POSTGRES_PASSWORD`     | `changeme`                     | TimescaleDB password                     |
-| `DATABASE_URL`          | `postgresql://keylime:...`     | Full connection string for the backend   |
-| `REDIS_URL`             | `redis://redis:6379`           | Redis connection string                  |
-| `RUST_LOG`              | `info`                         | Backend log level                        |
+| `TLS_CERT_PATH`         | `./certs/tls.crt`               | Path to TLS certificate                  |
+| `TLS_KEY_PATH`          | `./certs/tls.key`               | Path to TLS private key                  |
+| `KEYLIME_CA_CERT`       | `./certs/keylime-ca.crt`        | Keylime CA certificate                   |
+| `KEYLIME_CLIENT_CERT`   | `./certs/keylime-client.crt`    | Keylime client certificate               |
+| `KEYLIME_CLIENT_KEY`    | `./certs/keylime-client.key`    | Keylime client key                       |
+| `POSTGRES_DB`           | `keylime_dashboard`             | TimescaleDB database name                |
+| `POSTGRES_USER`         | `keylime`                       | TimescaleDB user                         |
+| `POSTGRES_PASSWORD`     | `changeme`                      | TimescaleDB password                     |
+| `DATABASE_URL`          | `postgresql://keylime:...`      | Full connection string for the backend   |
+| `REDIS_URL`             | `redis://redis:6379`            | Redis connection string                  |
+| `RUST_LOG`              | `info`                          | Backend log level                        |
+| `FEDORA_VERSION`        | `latest`                        | Fedora release for backend base images   |
 
 ## Make Targets
 

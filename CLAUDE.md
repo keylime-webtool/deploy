@@ -36,7 +36,7 @@ make clean      # Full teardown: stop, remove volumes, images, and certs
 ## File Layout
 
 - `containers/frontend.containerfile` — Multi-stage: Node.js build, nginx:alpine runtime. Processes `config/nginx.conf.template` via envsubst at startup.
-- `containers/backend.containerfile` — Multi-stage: Rust builder, debian-slim runtime with single binary.
+- `containers/backend.containerfile` — Multi-stage: Rust builder, fedora-minimal runtime with single binary. Base release parameterized via `FEDORA_VERSION` (default: `latest`, the newest stable Fedora).
 - `compose.yaml` — Podman Compose v1.x service definitions with health checks, dependency ordering, and SELinux-compatible volume labels (`:Z`).
 - `config/nginx.conf.template` — nginx config with TLS 1.3, reverse proxy for `/api/*` and `/ws`, security headers (HSTS, CSP, X-Frame-Options). Uses `$BACKEND_HOST` and `$BACKEND_PORT` envsubst variables.
 - `config/timescaledb/init.sql` — Creates `attestation_events` hypertable, `agent_snapshots` table, indexes, and a 90-day retention policy. Only runs on first container start.
