@@ -59,6 +59,21 @@ fi
 CERT_DIR="${PROJECT_DIR}/certs"
 mkdir -p "${CERT_DIR}"
 
+# Podman silently auto-creates missing bind-mount sources as empty
+# DIRECTORIES (e.g. after `make clean` followed by `make up` without
+# `make setup`). Such leftovers make the openssl calls below fail with a
+# swallowed error (set -e aborts, stderr is redirected), so remove any
+# non-file artifact first.
+for CERT_PATH in \
+    "${CERT_DIR}/tls.crt" "${CERT_DIR}/tls.key" \
+    "${CERT_DIR}/keylime-ca.crt" "${CERT_DIR}/keylime-client.crt" \
+    "${CERT_DIR}/keylime-client.key"; do
+    if [ -e "${CERT_PATH}" ] && [ ! -f "${CERT_PATH}" ]; then
+        warn "Removing non-file bind-mount artifact at ${CERT_PATH}"
+        rm -rf "${CERT_PATH}"
+    fi
+done
+
 if [ ! -f "${CERT_DIR}/tls.crt" ] || [ ! -f "${CERT_DIR}/tls.key" ]; then
     info "Generating self-signed TLS certificate..."
     check_command openssl

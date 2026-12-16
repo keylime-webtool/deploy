@@ -7,6 +7,7 @@ build: ## Build or rebuild OCI images
 	@bash scripts/build.sh
 
 up: ## Start all services and check health
+	@bash scripts/preflight.sh
 	@podman-compose up -d
 	@sleep 5
 	@bash scripts/health.sh
