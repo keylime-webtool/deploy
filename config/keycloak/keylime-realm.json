@@ -1,0 +1,51 @@
+{
+  "realm": "keylime",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "keylime-dashboard",
+      "name": "Keylime Monitoring Dashboard",
+      "description": "Public OIDC client for the Keylime Monitoring Dashboard SPA (PKCE S256).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "https://localhost:8443/auth/callback",
+        "https://127.0.0.1:8443/auth/callback"
+      ],
+      "webOrigins": [
+        "https://localhost:8443",
+        "https://127.0.0.1:8443"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "demo",
+      "enabled": true,
+      "email": "demo@keylime.dev",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "User",
+      "requiredActions": [],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo1234!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
