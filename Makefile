@@ -1,4 +1,4 @@
-.PHONY: setup build up down logs health clean certs
+.PHONY: setup build up down logs health clean certs trust-certs
 
 setup: ## One-command bootstrap: prereqs, certs, build, start
 	@bash scripts/setup.sh
@@ -7,6 +7,7 @@ build: ## Build or rebuild OCI images
 	@bash scripts/build.sh
 
 up: ## Start all services and check health
+	@bash scripts/preflight.sh
 	@podman-compose up -d
 	@sleep 5
 	@bash scripts/health.sh
@@ -38,6 +39,9 @@ certs: ## Generate self-signed TLS certificates
 		2>/dev/null
 	@chmod 644 certs/tls.key
 	@printf "[INFO]  Self-signed TLS certificate generated in certs/\n"
+
+trust-certs: ## Trust certs/tls.crt in the system and Firefox trust stores
+	@bash scripts/trust-certs.sh
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \

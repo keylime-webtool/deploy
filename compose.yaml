@@ -6,6 +6,13 @@
 #   podman-compose down
 #
 # All configurable values are read from .env (see .env.example).
+#
+# OIDC note: Keycloak runs in start-dev mode, which resolves its advertised
+# URLs (issuer, authorization/token endpoints) dynamically from the Host
+# header. The browser and the backend therefore both address it as
+# http://localhost:${KEYCLOAK_HTTP_PORT:-8081}, and the backend container
+# gets a `localhost:host-gateway` extra_hosts entry so that the same URL is
+# reachable from inside the container network.
 
 version: "3"
 
@@ -63,22 +70,85 @@ services:
       KEYLIME_CA_CERT: /certs/keylime/ca.crt
       KEYLIME_CLIENT_CERT: /certs/keylime/client.crt
       KEYLIME_CLIENT_KEY: /certs/keylime/client.key
+      # --- Authentication / OIDC (upstream backend main) ---
+      # JWT_SECRET is required in release builds; `make setup` generates it.
+      # The OIDC_* defaults point at the bundled Keycloak dev realm.
+      JWT_SECRET: ${JWT_SECRET:-}
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-http://localhost:8081/realms/keylime}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-keylime-dashboard}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-https://localhost:8443/auth/callback}
+      ANONYMOUS_VIEWER: ${ANONYMOUS_VIEWER:-true}
     volumes:
       - ${KEYLIME_CA_CERT:-./certs/keylime-ca.crt}:/certs/keylime/ca.crt:ro,Z
       - ${KEYLIME_CLIENT_CERT:-./certs/keylime-client.crt}:/certs/keylime/client.crt:ro,Z
       - ${KEYLIME_CLIENT_KEY:-./certs/keylime-client.key}:/certs/keylime/client.key:ro,Z
+    # The backend performs OIDC discovery exactly once at startup: if the
+    # provider is not reachable yet, login stays unavailable until the
+    # backend restarts. Its startup is therefore gated on Keycloak (and the
+    # datastore/cache) reporting healthy.
     depends_on:
-      - timescaledb
-      - redis
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    # Lets the backend reach the host-published Keycloak port through the
+    # same `http://localhost:8081` URL the browser uses, so the OIDC issuer
+    # resolves identically on both sides (podman maps `host-gateway` to the
+    # host-reachable address, e.g. 169.254.1.2 for rootless podman).
+    extra_hosts:
+      - "localhost:host-gateway"
     networks:
       - internal
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-so", "/dev/null", "-w", "", "http://localhost:8080/"]
+      test: ["CMD", "curl", "-so", "/dev/null", "-w", "", "http://127.0.0.1:8080/"]
       interval: 30s
       timeout: 5s
       start_period: 15s
       retries: 3
+
+  # -------------------------------------------------------------------------
+  # Keycloak — local OIDC Identity Provider (dev realm)
+  # -------------------------------------------------------------------------
+  # Serves the `keylime` realm, imported at startup from
+  # config/keycloak/keylime-realm.json. The realm defines the public PKCE
+  # client `keylime-dashboard` and a demo user (demo / demo1234!).
+  #
+  # start-dev resolves advertised URLs (issuer, authorization/token
+  # endpoints) from the Host header, so both the browser and the backend
+  # must address it as http://localhost:${KEYCLOAK_HTTP_PORT:-8081} —
+  # see the backend service for how that works from inside the network.
+  # The realm is re-imported from scratch on every start; it is not
+  # persisted, so make durable changes in the JSON file.
+  keycloak:
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_IMAGE_TAG:-26.8}
+    container_name: keylime-keycloak
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "${KEYCLOAK_HTTP_PORT:-8081}:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./config/keycloak/keylime-realm.json:/opt/keycloak/data/import/keylime-realm.json:ro,Z
+    networks:
+      - internal
+    restart: unless-stopped
+    # Ready only once the realm is imported and serving OIDC discovery.
+    # The image ships bash but no curl/wget, hence the /dev/tcp HTTP probe.
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/keylime/.well-known/openid-configuration HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '",
+        ]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
 
   # -------------------------------------------------------------------------
   # TimescaleDB — attestation event storage

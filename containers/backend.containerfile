@@ -18,11 +18,16 @@ RUN dnf install -y --setopt=install_weak_deps=False \
 
 ARG BACKEND_REPO=https://github.com/keylime-webtool/backend.git
 ARG BACKEND_REF=main
+# Live HEAD commit of BACKEND_REF, resolved by scripts/build.sh via
+# `git ls-remote`. Referencing it in the clone RUN busts Podman's layer
+# cache whenever the branch moves.
+ARG BACKEND_COMMIT=unknown
 
 WORKDIR /build
 
 # Support both cloned and bind-mounted sources (same pattern as frontend).
-RUN if [ "${BACKEND_REPO}" = "." ]; then \
+RUN echo "Building backend from ${BACKEND_REPO} at ${BACKEND_COMMIT}" && \
+    if [ "${BACKEND_REPO}" = "." ]; then \
         echo "Using bind-mounted source"; \
     else \
         git clone --depth 1 --branch "${BACKEND_REF}" "${BACKEND_REPO}" . ; \
@@ -50,7 +55,7 @@ ENV LISTEN_ADDR=0.0.0.0:8080
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -so /dev/null -w '' http://localhost:8080/ || exit 1
+    CMD curl -so /dev/null -w '' http://127.0.0.1:8080/ || exit 1
 
 USER app
 

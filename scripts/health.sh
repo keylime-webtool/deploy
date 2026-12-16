@@ -50,6 +50,7 @@ printf "====================\n"
 
 check_container "Frontend"    "keylime-frontend"
 check_container "Backend"     "keylime-backend"
+check_container "Keycloak"    "keylime-keycloak"
 check_container "TimescaleDB" "keylime-timescaledb"
 check_container "Redis"       "keylime-redis"
 

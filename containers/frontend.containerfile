@@ -8,13 +8,19 @@ FROM docker.io/library/node:24-alpine AS builder
 
 ARG FRONTEND_REPO=https://github.com/keylime-webtool/frontend.git
 ARG FRONTEND_REF=main
+# Live HEAD commit of FRONTEND_REF, resolved by scripts/build.sh via
+# `git ls-remote`. Referencing it in the clone RUN busts Podman's layer
+# cache whenever the branch moves — without it, a rebuild keeps serving
+# the sources cloned by the first build.
+ARG FRONTEND_COMMIT=unknown
 
 WORKDIR /build
 
 # When building from a local checkout, use:
 #   podman build --build-arg FRONTEND_REPO=. -v ./keylime-webtool-frontend:/build:Z ...
 # Otherwise the repo is cloned from the provided URL.
-RUN if [ "${FRONTEND_REPO}" = "." ]; then \
+RUN echo "Building frontend from ${FRONTEND_REPO} at ${FRONTEND_COMMIT}" && \
+    if [ "${FRONTEND_REPO}" = "." ]; then \
         echo "Using bind-mounted source"; \
     else \
         apk add --no-cache git && \
