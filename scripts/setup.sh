@@ -88,6 +88,12 @@ if [ ! -f "${CERT_DIR}/tls.crt" ] || [ ! -f "${CERT_DIR}/tls.key" ]; then
     info "Self-signed TLS certificate created at ${CERT_DIR}/"
 fi
 
+# --- Trust the TLS certificate locally (best effort) ---
+# Adds certs/tls.crt to the system and Firefox trust stores so browsers do
+# not warn about the self-signed certificate. Needs sudo; skipped gracefully
+# when unavailable (non-interactive shells, CI).
+"${SCRIPT_DIR}/trust-certs.sh" || warn "Certificate trust installation skipped"
+
 # --- Placeholder Keylime mTLS certs (dev only) ---
 for CERT_FILE in keylime-ca.crt keylime-client.crt keylime-client.key; do
     if [ ! -f "${CERT_DIR}/${CERT_FILE}" ]; then

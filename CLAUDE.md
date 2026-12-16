@@ -30,13 +30,14 @@ The backend performs OIDC discovery **once at startup** (`OIDC_ISSUER_URL`, defa
 ## Key Commands
 
 ```bash
-make setup      # Full bootstrap: prereqs, .env + JWT_SECRET, certs, build, start
+make setup      # Full bootstrap: prereqs, .env + JWT_SECRET, certs, trust, build, start
 make build      # Rebuild OCI images (uses Podman layer cache)
 make up         # Start all services (podman-compose up -d)
 make down       # Stop services, keep volumes
 make health     # Check health of all five services
 make logs       # Aggregated logs (ARGS="-f" to follow, ARGS="backend" for one service)
 make certs      # Regenerate self-signed TLS certificates
+make trust-certs # Trust certs/tls.crt in the system and Firefox trust stores
 make clean      # Full teardown: stop, remove volumes, images, and certs
 ```
 
@@ -49,7 +50,7 @@ make clean      # Full teardown: stop, remove volumes, images, and certs
 - `config/nginx.conf.template` — nginx config with TLS 1.3, reverse proxy for `/api/*` and `/ws`, security headers (HSTS, CSP, X-Frame-Options). Uses `$BACKEND_HOST` and `$BACKEND_PORT` envsubst variables.
 - `config/timescaledb/init.sql` — Creates `attestation_events` hypertable, `agent_snapshots` table, indexes, and a 90-day retention policy. Only runs on first container start.
 - `.env.example` — Documented template for all environment variables with dev defaults.
-- `scripts/` — POSIX sh scripts (setup, build, teardown, health, logs). Must remain compatible with RHEL 9 / Fedora 40+.
+- `scripts/` — POSIX sh scripts (setup, build, teardown, health, logs, trust-certs). Must remain compatible with RHEL 9 / Fedora 40+.
 
 ## Constraints
 
