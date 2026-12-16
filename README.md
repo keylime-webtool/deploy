@@ -330,11 +330,29 @@ make clean           # Removes volumes
 make up              # Fresh start with init.sql
 ```
 
-**Port 8443 already in use:**
+**Port 8443 or 8081 already in use:**
 
-Change `HOST_HTTPS_PORT` in `.env`:
+Ports `8443` (frontend) and `8081` (Keycloak) are published to the host. If
+another service uses them, change `HOST_HTTPS_PORT` / `KEYCLOAK_HTTP_PORT`
+in `.env` (and see [Port notes](#port-notes) for the OIDC adjustments):
 ```bash
 HOST_HTTPS_PORT=9443
+KEYCLOAK_HTTP_PORT=9081   # then also update OIDC_ISSUER_URL
+make up
+```
+
+**"rootlessport listen tcp :8081: bind: address already in use" / containers look `Up` but are unresponsive:**
+
+Rootless Podman containers do not survive host reboots or user-session
+teardown. A zombie container can still appear `Up` in `podman ps` while its
+runtime is gone, and its `rootlessport` helper keeps holding the published
+ports, so a subsequent `make up` fails to bind them. Recover with a full
+teardown and a fresh start:
+```bash
+make down                    # stop and remove the project's containers
+pgrep -a rootlessport        # should print nothing; if it does, kill the
+                             # leaked port forwarders of the dead containers:
+pkill -f rootlessport
 make up
 ```
 
