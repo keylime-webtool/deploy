@@ -11,7 +11,6 @@ up: ## Start all services and check health
 	@podman-compose up -d
 	@sleep 5
 	@bash scripts/health.sh
-	@printf "\nDashboard: https://127.0.0.1:%s\n" "$${HOST_HTTPS_PORT:-8443}"
 
 down: ## Stop all services (keep volumes)
 	@podman-compose down

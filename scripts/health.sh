@@ -62,4 +62,7 @@ else
     printf '%sSome services are unhealthy. Run '\''make logs'\'' for details.%s\n' "${RED}" "${NC}"
 fi
 
+printf "\n"
+printf 'Dashboard: https://127.0.0.1:%s\n' "${HOST_HTTPS_PORT:-8443}"
+
 exit "${EXIT_CODE}"
