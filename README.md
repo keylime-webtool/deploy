@@ -341,20 +341,37 @@ KEYCLOAK_HTTP_PORT=9081   # then also update OIDC_ISSUER_URL
 make up
 ```
 
-**"rootlessport listen tcp :8081: bind: address already in use" / containers look `Up` but are unresponsive:**
+**"rootlessport listen tcp :8081: bind: address already in use" / `make health` says "not found" after a partial `make up`:**
 
-Rootless Podman containers do not survive host reboots or user-session
-teardown. A zombie container can still appear `Up` in `podman ps` while its
-runtime is gone, and its `rootlessport` helper keeps holding the published
-ports, so a subsequent `make up` fails to bind them. Recover with a full
-teardown and a fresh start:
+The published ports (`8443`, `8081`) are bound on the host and shared by
+every Podman instance of your user. The error means something outside this
+compose project still holds the port:
+
+- a **leaked `rootlessport` forwarder** — rootless Podman containers do not
+  survive host reboots or user-session teardown, but their port forwarders
+  can linger while `podman ps` still shows them `Up`; or
+- a **container in another Podman instance** with a different storage root —
+  e.g. an agent/IDE sandbox with its own `XDG_DATA_HOME`, or another compose
+  project publishing the same port. Containers there are invisible to this
+  Podman's `podman ps`.
+
+`make down` detects both cases and kills forwarders that are not serving
+any live container of this Podman, so a full cycle usually self-heals:
+
 ```bash
-make down                    # stop and remove the project's containers
-pgrep -a rootlessport        # should print nothing; if it does, kill the
-                             # leaked port forwarders of the dead containers:
-pkill -f rootlessport
+make down                    # stop, remove, and free the project's ports
 make up
 ```
+
+If it persists, find the holder and stop it at the source:
+
+```bash
+ss -tlnp | grep -E ':(8081|8443)\b'   # find the process on the port
+```
+
+Also avoid running the stack from two environments at once (e.g. a terminal
+and an agent sandbox): they use separate Podman storages but the same host
+ports, so only one can bind 8443/8081 at a time.
 
 **Frontend shows "502 Bad Gateway":**
 
